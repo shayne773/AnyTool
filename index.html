@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,10 +11,16 @@
   <body>
     <header>
       <div class="wrap topbar">
-        <a href="./" class="brand"><img src="/mark.svg" alt="" width="40" height="32">AnyTool</a>
+        <a href="./" class="brand"><svg aria-hidden="true" width="40" height="32" viewBox="0 0 44 32" class="ink"><path d="M0 31 12 1h9L9 31zm12 0L24 1h9L21 31zm12 0 9-22 9 22z"/></svg>AnyTool</a>
         <div class="controls">
           <time title="Local time"></time>
           <button class="key" id="help" data-icon="keyboard" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"></button>
+          <button class="key" id="accent" popovertarget="palette" aria-label="Accent color" title="Accent color"></button>
+          <section popover id="palette" aria-labelledby="palette-title">
+            <h2 id="palette-title">Accent color</h2>
+            <div id="swatches"></div>
+            <label>Custom color <input type="color" id="custom-accent"></label>
+          </section>
           <button class="key" id="theme"></button>
         </div>
       </div>
@@ -37,6 +43,10 @@
           <button data-view="grid" data-icon="grid" aria-label="Grid view" title="Grid view"></button>
           <button data-view="list" data-icon="list" aria-label="List view" title="List view"></button>
         </div>
+      </div>
+      <div id="recent-actions" hidden>
+        <span>Most recent first</span>
+        <button id="clear-recent" class="key">Clear recent</button>
       </div>
       <div id="results" role="status" class="sr-only"></div>
       <div id="library"></div>

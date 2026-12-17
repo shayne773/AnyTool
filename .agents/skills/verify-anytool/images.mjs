@@ -6,7 +6,7 @@ const blue = [0, 0, 255, 255]
 const clear = [0, 0, 0, 0]
 const yellow = [255, 255, 0, 255]
 
-async function fixture(page, type) {
+export async function fixture(page, type) {
   const url = await page.evaluate(type => {
     const canvas = document.createElement('canvas')
     canvas.width = 192
@@ -52,7 +52,7 @@ async function start(page, button, title, type) {
   return file
 }
 
-async function checkDownload(page, file, expectedName, width, height, colors) {
+export async function checkDownload(page, file, expectedName, width, height, colors) {
   assert.equal(file.name, expectedName)
   const ext = expectedName.split('.').at(-1)
   const signature = { jpeg: 'ffd8ff', png: '89504e470d0a1a0a', webp: '52494646' }[ext]

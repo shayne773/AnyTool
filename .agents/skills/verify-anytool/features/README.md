@@ -1,11 +1,13 @@
 # AnyTool verification map
 
-Build once as described in [the skill](../SKILL.md). Each journey starts with empty preferences in a fresh Chromium context. The four library journeys start on desktop. The nine tool journeys also run in dark mode on an emulated 375 × 812 phone and check for overflow at 320 pixels wide. Mobile evidence names include `-mobile-dark`. Report inaccessible entry points separately.
+Build once as described in [the skill](../SKILL.md). Each journey starts in a fresh Chromium context with dark mode as the default. The nine tools and the batch journey run in light mode on desktop and dark mode on an emulated 375 × 812 phone. Each checks the dialog at its normal size and in full screen, plus overflow at 320 pixels wide on mobile. Recent also runs on both profiles. Mobile evidence names include `-mobile-dark`. Report inaccessible entry points separately.
 
 - [Search and filters](search.md)
 - [Tool previews and shortcuts](previews.md)
 - [Favorites](favorites.md)
-- [View and theme](preferences.md)
+- [Recent tools](recent.md)
+- [View, theme, accent, motion and full screen](preferences.md)
+- [Batch processing](batch.md)
 - [Image Converter, Editor and Compressor](images.md)
 - [QR Code Generator](qr.md)
 - [File Converter and JSON Formatter](data.md)

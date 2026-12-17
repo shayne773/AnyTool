@@ -1,8 +1,19 @@
 # AnyTool
 
-AnyTool brings nine utilities into one searchable browser window. Search for a task or format, open a card and work with your files on your device. The app stores favorites, theme and view preferences in your browser. Text and files stay in the open tool. Download or copy your result before closing it.
+AnyTool brings nine utilities into one searchable browser window. Search for a task or format, open a card and work with your files on your device. Download or copy your result before closing the tool.
 
-Press `/` to search, `?` for keyboard shortcuts, or `Esc` to close a tool or clear the search.
+## Using the library
+
+- Press `/` to search or `?` for keyboard shortcuts. Use **Full screen** to fill the browser window. Press `Esc` once to leave full screen and again to close the tool.
+- Star a tool for **Favorites** or open **Recent** to find the last six distinct tools you opened. **Clear recent** removes that list and keeps your favorites.
+- The library starts in dark mode. Use the sun or moon to change themes and the colored circle to choose a preset or custom accent. The waveform responds to typing, clicks and pointer movement. Your device’s reduced motion setting turns off the animation and button travel.
+- The browser saves the theme, accent, layout, favorites and recent tool IDs locally. Recent history contains no filenames, file contents or typed text.
+
+## Processing several files
+
+In **Image Converter**, **Image Compressor**, **File Converter** or **JSON Formatter**, select or drop multiple files at once. Choose settings for the whole batch, then select **Process files**. For tables, use one conversion direction and delimiter per batch.
+
+Check each row for errors. **Download ZIP** saves the successful outputs in `anytool.zip`. Files with the same output name receive numbered suffixes. Changing a setting clears the previous results so you can process the same files again. The archive is built in browser memory, so split very large jobs into smaller batches.
 
 ## Available tools
 

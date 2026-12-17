@@ -17,10 +17,16 @@
   background: repeating-conic-gradient(#8882 0 25%, transparent 0 50%) 0 0 / 18px 18px;
 }
 .image-comparison img { height: clamp(138px, 27vh, 240px); }
-.image-stage { grid-template-columns: minmax(0, 1fr); }
 .image-comparison img:not([src]) { color: transparent; }
 .image-stage { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow: hidden; }
-.image-bounds { position: relative; max-width: 100%; touch-action: none; overflow: hidden; cursor: crosshair; }
+.image-bounds {
+  position: relative;
+  width: min(640px, 100%, 270px * var(--image-ratio));
+  touch-action: none;
+  overflow: hidden;
+  cursor: crosshair;
+}
+.expanded .image-bounds { width: min(100%, 52dvh * var(--image-ratio)); }
 .image-bounds canvas { width: 100%; display: block; }
 .image-crop {
   position: absolute;

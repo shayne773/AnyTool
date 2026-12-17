@@ -1,4 +1,5 @@
 import { download, picker, size } from './ui.js'
+import { batch } from './batch.js'
 import './images.css'
 
 const formats = { jpeg: 'JPEG', png: 'PNG', webp: 'WebP' }
@@ -41,15 +42,48 @@ export function images(root, id) {
     selection++
     activeImage?.close()
   })
-  const drop = picker(root, { accept: types.join(','), label: 'Choose image', hint }, async ([file]) => {
-    if (!file) return
+  async function read(file) {
+    if (!types.includes(file.type)) throw new Error(`Choose a ${hint} file.`)
+    try {
+      return await createImageBitmap(file)
+    } catch {
+      throw new Error('Cannot read this image. Choose a different file.')
+    }
+  }
+  function changeFiles() {
+    activeImage?.close()
+    activeImage = null
+    section.replaceChildren()
+    drop.hidden = false
+    drop.querySelector('button').focus()
+  }
+  const multiple = id !== 'editor'
+  const drop = picker(root, {
+    accept: types.join(','), label: 'Choose image', multiple,
+    hint: multiple ? hint + ' · Select one or more files' : hint,
+  }, async files => {
     const request = ++selection
+    if (files.length > 1) {
+      drop.hidden = notice.hidden = true
+      section.innerHTML = '<div class="image-options"></div>'
+      const options = section.firstChild
+      const convert = imageSettings(options, files, compress)
+      options.oninput = batch(options, files, async file => {
+        const bitmap = await read(file)
+        try {
+          return await convert(bitmap, file)
+        } finally {
+          bitmap.close()
+        }
+      }, changeFiles)
+      return
+    }
+    const [file] = files
     notice.textContent = 'Opening image…'
     notice.className = 'hint'
     notice.hidden = false
     try {
-      if (!types.includes(file.type)) throw new Error(`Choose a ${hint} file.`)
-      const bitmap = await createImageBitmap(file)
+      const bitmap = await read(file)
       if (request !== selection || !root.isConnected) {
         bitmap.close()
         return
@@ -62,15 +96,10 @@ export function images(root, id) {
         </div><button>Change image</button></div>
         <div class="image-options"></div>`
       section.querySelector('strong').textContent = file.name
-      section.querySelector('button').onclick = () => {
-        bitmap.close()
-        section.replaceChildren()
-        drop.hidden = false
-        drop.querySelector('button').focus()
-      }
+      section.querySelector('button').onclick = changeFiles
       const options = section.querySelector('.image-options')
       if (id === 'editor') editor(options, bitmap, file.type, name)
-      else transcode(options, bitmap, file, name, compress)
+      else transcode(options, bitmap, file, compress)
       drop.hidden = true
       notice.hidden = true
     } catch (error) {
@@ -78,33 +107,62 @@ export function images(root, id) {
       activeImage?.close()
       section.replaceChildren()
       notice.className = 'error'
-      notice.textContent = error instanceof DOMException ? 'Cannot read this image. Choose a different file.' : error.message
+      notice.textContent = error.message
     }
   })
   root.append(notice, section)
 }
 
-function transcode(root, bitmap, file, name, compress) {
+function imageSettings(root, files, compress) {
+  const choices = compress ? ['jpeg', 'webp'] : Object.keys(formats)
+  const controls = document.createElement('div')
+  controls.className = 'row'
+  controls.innerHTML = `
+    <label>Output format<select>${choices.map(key => `<option value="image/${key}">${formats[key]}</option>`).join('')}</select></label>
+    <label>Background<input type="color" value="#ffffff"></label>
+    <label><span>Quality <output></output></span><input type="range" min="1" max="100" value="${compress ? 72 : 90}"></label>`
+  root.append(controls)
+  const format = controls.querySelector('select')
+  const color = controls.querySelector('[type=color]')
+  const quality = controls.querySelector('[type=range]')
+  const first = files.find(file => choices.includes(file.type.slice(6)))
+  format.value = compress ? first?.type || 'image/jpeg' : first?.type === 'image/jpeg' ? 'image/png' : 'image/jpeg'
+  const opaque = files.every(file => file.type === 'image/jpeg')
+  controls.oninput = () => {
+    color.parentElement.hidden = format.value !== 'image/jpeg' || opaque
+    quality.parentElement.hidden = format.value === 'image/png'
+    controls.querySelector('output').textContent = quality.value + '%'
+  }
+  controls.oninput()
+  return async (bitmap, file, surface = canvas(bitmap.width, bitmap.height)) => {
+    const type = format.value
+    const ctx = surface.getContext('2d')
+    if (type === 'image/jpeg') {
+      ctx.fillStyle = color.value
+      ctx.fillRect(0, 0, surface.width, surface.height)
+    } else {
+      ctx.clearRect(0, 0, surface.width, surface.height)
+    }
+    ctx.drawImage(bitmap, 0, 0)
+    const blob = await encode(surface, type, quality.value / 100)
+    const base = file.name.replace(/\.[^.]+$/, '')
+    return { blob, name: `${base}-${compress ? 'compressed' : 'converted'}.${type.slice(6)}` }
+  }
+}
+
+function transcode(root, bitmap, file, compress) {
   const $ = selector => root.querySelector(selector)
   const surface = canvas(bitmap.width, bitmap.height)
-  const ctx = surface.getContext('2d')
-  const choices = compress ? ['jpeg', 'webp'] : Object.keys(formats)
   root.innerHTML = `
     <div class="image-comparison">
       <figure><img alt="Original"><figcaption>Original · ${size(file.size)}</figcaption></figure>
       <figure><img alt="Output preview"><figcaption aria-live="polite"></figcaption></figure>
-    </div>
-    <div class="row">
-      <label>Output format<select>${choices.map(key => `<option value="image/${key}">${formats[key]}</option>`).join('')}</select></label>
-      <label>Background<input type="color" value="#ffffff"></label>
-      <label><span>Quality <output></output></span><input type="range" min="1" max="100" value="${compress ? 72 : 90}"></label>
-    </div>
+    </div>`
+  const convert = imageSettings(root, [file], compress)
+  root.insertAdjacentHTML('beforeend', `
     <p class="error" role="alert" hidden></p>
-    <button class="primary" disabled>Download</button>`
+    <button class="primary" disabled>Download</button>`)
   const format = $('select')
-  format.value = compress ? file.type : file.type === 'image/jpeg' ? 'image/png' : 'image/jpeg'
-  const color = $('[type=color]')
-  const quality = $('[type=range]')
   const result = $('figure:last-child img')
   const caption = $('figure:last-child figcaption')
   const action = $('button')
@@ -113,10 +171,6 @@ function transcode(root, bitmap, file, name, compress) {
   let generation = 0
   function update() {
     const request = ++generation
-    const type = format.value
-    color.parentElement.hidden = type !== 'image/jpeg' || file.type === 'image/jpeg'
-    quality.parentElement.hidden = type === 'image/png'
-    $('output').textContent = quality.value + '%'
     action.disabled = true
     action.textContent = 'Download ' + format.selectedOptions[0].text
     caption.textContent = 'Processing…'
@@ -125,19 +179,12 @@ function transcode(root, bitmap, file, name, compress) {
     timer = setTimeout(async () => {
       if (!root.isConnected) return
       try {
-        if (type === 'image/jpeg') {
-          ctx.fillStyle = color.value
-          ctx.fillRect(0, 0, surface.width, surface.height)
-        } else {
-          ctx.clearRect(0, 0, surface.width, surface.height)
-        }
-        ctx.drawImage(bitmap, 0, 0)
-        const blob = await encode(surface, type, quality.value / 100)
+        const { blob, name } = await convert(bitmap, file, surface)
         if (request !== generation || !root.isConnected) return
         thumbnail(result, blob)
         const change = Math.round((blob.size / file.size - 1) * 100)
         caption.textContent = `${size(blob.size)} · ${change > 0 ? '+' : ''}${change}%`
-        action.onclick = () => download(blob, `${name}-${compress ? 'compressed' : 'converted'}.${type.slice(6)}`)
+        action.onclick = () => download(blob, name)
         action.disabled = false
       } catch (error) {
         if (request !== generation) return
@@ -216,7 +263,7 @@ function editor(root, bitmap, type, name) {
     const scale = Math.min(1, 1280 / source.w, 540 / source.h)
     preview.width = Math.max(1, Math.round(source.w * scale))
     preview.height = Math.max(1, Math.round(source.h * scale))
-    bounds.style.width = Math.min(640, 270 * source.w / source.h) + 'px'
+    bounds.style.setProperty('--image-ratio', source.w / source.h)
     draw(preview, source)
     updateCrop(crop, false)
   }

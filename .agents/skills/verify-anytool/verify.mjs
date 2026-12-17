@@ -7,13 +7,14 @@ import { join } from 'node:path'
 import { preview } from 'vite'
 
 import { image, editor, compress } from './images.mjs'
+import { batch } from './batch.mjs'
 import { qr } from './qr.mjs'
 import { file, json } from './data.mjs'
 import { pdf } from './pdf.mjs'
 import { text, ruler } from './measure.mjs'
 
-const tools = { image, editor, compress, qr, file, json, pdf, text, ruler }
-const journeys = { search, previews, favorites, preferences, ...tools }
+const tools = { image, editor, compress, qr, file, json, pdf, text, ruler, batch }
+const journeys = { search, appearance, previews, favorites, recent, preferences, ...tools }
 const results = []
 const selected = process.argv.slice(2)
 if (!selected.length) selected.push(...Object.keys(journeys))
@@ -34,7 +35,7 @@ try {
   browser = await chromium.launch({ executablePath })
   for (const name of selected) {
     await run(name, false)
-    if (Object.hasOwn(tools, name)) await run(name, true)
+    if (Object.hasOwn(tools, name) || name === 'recent') await run(name, true)
   }
 
   async function run(name, mobile) {
@@ -62,7 +63,8 @@ try {
     try {
       await page.goto(url)
       await button('Open Image Converter').waitFor()
-      if (mobile) await button('Use dark mode').click()
+      await button('Use light mode').waitFor()
+      if (!mobile && Object.hasOwn(tools, name)) await button('Use light mode').click()
       await journeys[name]({ page, button, cards, save })
       async function checkLayout() {
         const bounds = await page.getByRole('dialog').evaluate(el => ({
@@ -70,8 +72,18 @@ try {
         }))
         assert(bounds.content <= bounds.width + 1 && bounds.page <= bounds.viewport, JSON.stringify(bounds))
       }
-      if (Object.hasOwn(tools, name)) await checkLayout()
-      if (mobile) {
+      if (Object.hasOwn(tools, name)) {
+        await checkLayout()
+        const dialog = page.getByRole('dialog')
+        await button('Full screen').click()
+        const bounds = await dialog.boundingBox()
+        assert.equal(bounds.width, page.viewportSize().width)
+        assert.equal(bounds.height, page.viewportSize().height)
+        await checkLayout()
+        if (name === 'editor' || name === 'qr') await page.screenshot({ path: prefix + '-full.png' })
+        await button('Exit full screen').click()
+      }
+      if (mobile && Object.hasOwn(tools, name)) {
         const original = page.viewportSize()
         await page.setViewportSize({ width: 320, height: 640 })
         await checkLayout()
@@ -123,6 +135,59 @@ async function search({ page, button, cards }) {
   await query.fill('png')
 }
 
+async function recent({ page, button, cards }) {
+  const dialog = page.getByRole('dialog')
+  const open = async name => {
+    await button('Open ' + name).click()
+    await dialog.getByRole('heading', { name, exact: true }).waitFor()
+    await dialog.locator('[aria-busy=true]').waitFor({ state: 'detached' })
+    await button('Close').click()
+    await dialog.waitFor({ state: 'hidden' })
+  }
+  const names = () => cards.locator('strong').allTextContents()
+  const empty = page.getByRole('heading', { name: 'No recent tools' })
+  await button('Recent').click()
+  await empty.waitFor()
+  await button('Show all tools').click()
+  await button('Favorite Image Converter').click()
+  const history = ['Image Converter', 'QR Code Generator', 'Text Counter', 'PDF Merger',
+    'Unit Converter', 'Image Editor', 'File Converter']
+  for (const name of history) await open(name)
+  await page.reload()
+  await button('Recent').click()
+  const expected = history.slice(1).reverse()
+  assert.deepEqual(await names(), expected)
+  await open('Text Counter')
+  assert.deepEqual(await names(), ['Text Counter', ...expected.filter(name => name !== 'Text Counter')])
+  await page.getByRole('searchbox').fill('pdf')
+  assert.deepEqual(await names(), ['PDF Merger'])
+  await button('Clear search').click()
+  await button('Clear recent').click()
+  await empty.waitFor()
+  await page.reload()
+  await button('Recent').click()
+  await empty.waitFor()
+  await button('Favorites').click()
+  assert.deepEqual(await names(), ['Image Converter'])
+  await button('All Tools').click()
+  for (const name of history.slice(0, 3)) await open(name)
+  await button('Recent').click()
+  assert.deepEqual(await names(), history.slice(0, 3).reverse())
+  const original = page.viewportSize()
+  for (const width of [320, 390, 570, 640, 746, 941]) {
+    await page.setViewportSize({ width, height: 812 })
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow at ' + width)
+    const controls = page.getByRole('group').getByRole('button')
+    const overlap = await controls.evaluateAll(elements => {
+      const rects = elements.map(el => el.getBoundingClientRect())
+      return rects.some((a, i) => rects.slice(i + 1).some(b =>
+        a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top))
+    })
+    assert.equal(overlap, false, 'overlapping controls at ' + width)
+  }
+  await page.setViewportSize(original)
+}
+
 async function previews({ page, button }) {
   const dialog = page.getByRole('dialog')
   const preview = button('Open QR Code Generator')
@@ -170,15 +235,61 @@ async function preferences({ page, button, cards }) {
   const initial = await color()
   const grid = await width()
   await button('List view').click()
-  await button('Use dark mode').click()
+  await button('Use light mode').click()
   await page.reload()
-  await button('Use light mode').waitFor()
+  await button('Use dark mode').waitFor()
   assert.notEqual(await color(), initial)
   assert(await width() > grid)
-  await button('Use light mode').click()
+  await button('Use dark mode').click()
   await button('Grid view').click()
   assert.equal(await color(), initial)
   assert.equal(await width(), grid)
   await page.setViewportSize({ width: 390, height: 844 })
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+}
+
+async function appearance({ page, button }) {
+  const recent = button('Recent')
+  await recent.hover()
+  const rest = await recent.boundingBox()
+  await page.mouse.down()
+  await page.waitForFunction(y => [...document.querySelectorAll('button')].find(el => el.textContent === 'Recent').getBoundingClientRect().y > y, rest.y)
+  await page.mouse.up()
+  await button('All Tools').click()
+  const wave = page.locator('#wave path').first()
+  const before = await wave.getAttribute('d')
+  await page.getByRole('searchbox').fill('qr')
+  await page.waitForFunction(d => document.querySelector('#wave path').getAttribute('d') !== d, before)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForTimeout(120)
+  const still = await wave.getAttribute('d')
+  await button('Clear search').click()
+  await page.waitForTimeout(120)
+  assert.equal(await wave.getAttribute('d'), still)
+
+  const brand = page.locator('.brand svg')
+  const color = () => brand.evaluate(el => getComputedStyle(el).fill)
+  const orange = await color()
+  await button('Accent color').click()
+  await button('Mint').click()
+  assert.notEqual(await color(), orange)
+  await page.getByLabel('Custom color').fill('#529aff')
+  await page.reload()
+  assert.equal(await color(), 'rgb(82, 154, 255)')
+  await button('Open QR Code Generator').click()
+  const input = page.getByLabel('Link or text')
+  await input.fill('Keep my work')
+  await button('Full screen').click()
+  assert.equal(await input.inputValue(), 'Keep my work')
+  await button('Exit full screen').click()
+  assert.equal(await input.inputValue(), 'Keep my work')
+  await button('Full screen').click()
+  await page.keyboard.press('Escape')
+  await button('Full screen').waitFor()
+  assert.equal(await input.inputValue(), 'Keep my work')
+  await button('Close').click()
+  await button('Accent color').click()
+  await button('Orange').click()
+  assert.equal(await color(), orange)
+  await button('Mint').click()
 }

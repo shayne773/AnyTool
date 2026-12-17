@@ -1,4 +1,6 @@
 const symbols = {
+  expand: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>',
+  collapse: '<path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>',
   search: '<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
   keyboard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15.4h8"/>',
   moon: '<path d="M20.8 14a9 9 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z"/>',
@@ -44,24 +46,62 @@ export function artwork(id) {
   return `<svg class="art" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">${pictograms[id]}</svg>`
 }
 
-// Interpolate between two curves to draw the oscilloscope ribbon.
+// Each trace follows the same signal with a small phase offset.
 export function drawWave(svg) {
-  const lines = Array.from({ length: 38 }, (_, index) => {
-    const t = index / 37
-    const bend = 35 * Math.sin(Math.PI * t)
-    return `<path d="M0 116
-      C95 116 108 ${46 + 113*t} ${177 + 25*t} ${85 + 58*t}
-      S${285 + bend} ${297 - 355*t} ${404 - 60*t} ${118 - 41*t}
-      S${535 + bend} ${59 + 170*t} 665 ${130 - 54*t}"/>`
-  })
   svg.innerHTML = `<defs>
     <linearGradient id="signal">
-      <stop stop-color="#f64c12" stop-opacity="0"/>
-      <stop offset=".28" stop-color="#ff5816"/>
-      <stop offset=".64" stop-color="#ff7928"/>
-      <stop offset=".88" stop-color="#ff5f16"/>
-      <stop offset="1" stop-color="#ff6215" stop-opacity=".3"/>
+      <stop stop-color="var(--signal)" stop-opacity="0"/>
+      <stop offset=".28" stop-color="var(--signal)"/>
+      <stop offset=".64" stop-color="color-mix(in srgb, var(--signal), white 24%)"/>
+      <stop offset=".88" stop-color="var(--signal)"/>
+      <stop offset="1" stop-color="var(--signal)" stop-opacity=".3"/>
     </linearGradient>
   </defs>
-  <g stroke="url(#signal)" stroke-width="1.15" fill="none">${lines.join('')}</g>`
+  <g stroke="url(#signal)" stroke-width="1.15" fill="none">${'<path/>'.repeat(38)}</g>`
+  const traces = [...svg.querySelectorAll('path')]
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let pulse = 0
+  let last = 0
+  let frame
+  let visible = false
+  function draw(phase) {
+    traces.forEach((path, i) => {
+      const t = i / (traces.length - 1)
+      const bend = 35 * Math.sin(Math.PI * t)
+      const y = (14 + pulse * 34) * Math.sin(phase + t * 3)
+      const x = (10 + pulse * 24) * Math.cos(phase - t * 2)
+      path.setAttribute('d', `M0 116
+        C95 116 108 ${46 + 113*t - y} ${177 + 25*t} ${85 + 58*t}
+        S${285 + bend + x} ${297 - 355*t + y} ${404 - 60*t + x} ${118 - 41*t - y}
+        S${535 + bend - x} ${59 + 170*t + y} 665 ${130 - 54*t}`)
+    })
+  }
+  function animate(now) {
+    if (now - last >= 1000 / 30) {
+      pulse *= Math.exp((last - now) / 340)
+      draw(now / 1350)
+      last = now
+    }
+    frame = requestAnimationFrame(animate)
+  }
+  function sync() {
+    cancelAnimationFrame(frame)
+    pulse = 0
+    if (reduced.matches) draw(0)
+    else if (visible && !document.hidden && !document.querySelector('dialog[open]')) {
+      last = performance.now()
+      frame = requestAnimationFrame(animate)
+    }
+  }
+  draw(0)
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    sync()
+  }).observe(svg)
+  reduced.addEventListener('change', sync)
+  document.addEventListener('visibilitychange', sync)
+  new MutationObserver(sync).observe(document.querySelector('dialog'), { attributes: true, attributeFilter: ['open'] })
+  svg.parentElement.addEventListener('pointermove', () => { pulse = Math.max(.6, pulse) })
+  document.querySelector('#search').addEventListener('input', () => { pulse = 1 })
+  document.addEventListener('pointerdown', () => { pulse = 1 })
 }

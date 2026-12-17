@@ -18,7 +18,7 @@ dialog.tool-dialog {
 .tool-heading .art { width: 40px; height: 40px; }
 .tool-heading h2 { font-size: 22px; }
 .tool-star { margin-left: auto; }
-.tool-star[aria-pressed="true"] svg { color: var(--accent); fill: currentColor; }
+.tool-star[aria-pressed="true"] svg { color: var(--detail); fill: currentColor; }
 
 .workspace {
   display: grid;
@@ -75,13 +75,13 @@ dialog.tool-dialog {
 }
 .workspace :where(button.primary) {
   background: var(--accent);
-  border-color: #e44a0c;
-  color: #161410;
+  border-color: color-mix(in srgb, var(--accent), black 10%);
+  color: var(--on-accent);
   font-weight: 670;
-  box-shadow: inset 0 1px #ffffff40, 0 2px #b53c09;
+  box-shadow: inset 0 1px #ffffff40, 0 2px color-mix(in srgb, var(--accent), black 32%);
 }
 .workspace button:not(:disabled):hover { border-color: var(--ink); }
-.workspace button:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.workspace button:not(:disabled):active { box-shadow: none; }
 .workspace :disabled { opacity: .52; cursor: not-allowed; }
 .workspace :where(.row) { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .workspace :where(.row) > * { flex: 1 1 120px; min-width: 0; }
@@ -110,16 +110,44 @@ dialog.tool-dialog {
 .picker span:not(.hint) { flex: 1 1 145px; }
 .picker .hint { display: block; margin-top: 3px; }
 .picker .error { min-width: 100%; }
-.picker.dragging { border-color: var(--accent); background: #ff591714; }
+.picker.dragging { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .picker > :not(button) { pointer-events: none; }
 @media (max-width: 570px) {
   .tool-dialog .close { top: 16px; right: 15px; }
-  .tool-heading { padding: 14px 64px 14px 16px; min-height: 70px; gap: 9px; }
-  .tool-heading .art { width: 29px; height: 29px; }
+  .tool-heading { padding: 14px 62px 14px 16px; min-height: 70px; gap: 7px; }
+  .tool-heading .art { display: none; }
   .tool-heading h2 { font-size: 17px; }
   .tool-heading .label { font-size: 10px; }
   .workspace { padding: 18px 15px 22px; gap: 15px; }
   .workspace :where(select, textarea, input) { font-size: 16px; }
   .picker { gap: 12px; padding: 17px; }
   .picker button { flex: 1 1 auto; }
+}
+
+/* Keep the tool mounted when the workspace fills the browser window. */
+dialog.expanded {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+.expanded #content {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.expanded .workspace {
+  align-content: start;
+  overflow: auto;
+  padding-inline: max(26px, (100% - 1080px) / 2);
+}
+.expanded .workspace textarea { min-height: clamp(150px, 25dvh, 420px); }
+.expanded .workspace .image-comparison img { height: clamp(180px, 45dvh, 600px); }
+.expanded .workspace .qr-preview canvas { width: min(100%, 400px); }
+@media (max-width: 570px) {
+  .expanded .workspace { padding-inline: 15px; }
 }

@@ -1,5 +1,6 @@
 import Papa from 'papaparse'
 import { copyButton, download, picker } from './ui.js'
+import { batch } from './batch.js'
 import './data.css'
 
 function parseCSV(source, delimiter) {
@@ -159,6 +160,7 @@ function dataWorkspace(root, { accept, onFile, settings }) {
   const save = actions.querySelector('.primary')
   let name = 'result'
   let revision = 0
+  let resetBatch
 
   function reset() {
     preview.hidden = result.hidden = actions.hidden = error.hidden = true
@@ -172,6 +174,7 @@ function dataWorkspace(root, { accept, onFile, settings }) {
     error.textContent = message
   }
   function render() {
+    if (resetBatch) return resetBatch()
     reset()
     const config = settings()
     find('#source-label').textContent = config.input + ' input'
@@ -198,24 +201,57 @@ function dataWorkspace(root, { accept, onFile, settings }) {
       showError(err.message)
     }
   }
-  picker(find('.data-picker'), { accept, hint: accept.split(',').join(' · ') + ' or paste below' }, async ([file]) => {
-    if (!file) return
+  const extensions = accept.split(',')
+  const supported = file => extensions.some(ext => file.name.toLowerCase().endsWith(ext))
+  const outputName = file => file.name.replace(/\.[^.]+$/, '') + '-converted'
+  async function read(file) {
+    if (!supported(file)) throw new Error('Choose a file with one of these extensions: ' + extensions.join(', '))
+    let text
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+    } catch {
+      throw new Error('Could not read this file. Choose a UTF-8 text file.')
+    }
+    if (!text.trim()) throw new Error('This file is empty.')
+    return text.replace(/\r\n?/g, '\n')
+  }
+  async function convert(file) {
+    const config = settings()
+    const text = await read(file)
+    if ((config.input === 'JSON') !== /\.json$/i.test(file.name)) {
+      throw new Error('Choose a conversion that matches this file type.')
+    }
+    const { output } = config.convert(text)
+    return { blob: new Blob([output]), name: outputName(file) + '.' + config.output }
+  }
+  const drop = find('.data-picker')
+  picker(drop, {
+    accept, multiple: true, hint: extensions.join(' · ') + ' · Select one or more files, or paste below',
+  }, async files => {
     const request = ++revision
     reset()
-    if (!accept.split(',').some(ext => file.name.toLowerCase().endsWith(ext))) {
-      showError('Choose a file with one of these extensions: ' + accept.split(',').join(', '))
+    if (files.length > 1) {
+      const first = files.find(supported)
+      if (first) onFile?.(first.name)
+      drop.hidden = source.parentElement.hidden = true
+      resetBatch = batch(root, files, convert, () => {
+        resetBatch = null
+        drop.hidden = source.parentElement.hidden = false
+        render()
+        drop.querySelector('button').focus()
+      })
       return
     }
+    const [file] = files
     try {
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+      const text = await read(file)
       if (request !== revision) return
-      if (!text.trim()) return showError('This file is empty.')
-      name = file.name.replace(/\.[^.]+$/, '') + '-converted'
+      name = outputName(file)
       onFile?.(file.name)
       source.value = text
       render()
-    } catch {
-      if (request === revision) showError('Could not read this file. Choose a UTF-8 text file.')
+    } catch (error) {
+      if (request === revision) showError(error.message)
     }
   })
   copyButton(actions.querySelector('button'), () => output.value)

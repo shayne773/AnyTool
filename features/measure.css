@@ -11,7 +11,7 @@
 }
 .measure-display strong, .measure-display output {
   display: block;
-  color: #ff782f;
+  color: color-mix(in srgb, var(--signal), white 18%);
   font: 500 clamp(22px, 4vw, 34px)/1.2 var(--mono);
   letter-spacing: -.04em;
   text-transform: none;

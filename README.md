@@ -2,7 +2,9 @@
 
 AnyTool is a planned collection of everyday utilities in one browser window. The goal is to make tasks like shrinking a photo, converting a spreadsheet, or sharing a link as a QR code quick enough to do without opening a separate app.
 
-**Current status** — The project has a development server and a starter page. All tools below are proposals. None are available yet.
+**Current status** — The library lets you search by task or file type, filter by category, and preview nine proposed tools. The tools themselves are still planned. The library stores favorites, light or dark mode, and the grid or list preference in your browser.
+
+Press `/` to search, `?` for keyboard shortcuts, or `Esc` to close a preview or clear the search.
 
 ## Proposed first release
 
@@ -40,6 +42,6 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, usually http://localhost:5173. Edit `index.html` to change the starter page. No API keys or database are required.
+Open the URL printed by Vite, usually http://localhost:5173. The catalog lives in `tools.js`, the icons and waveform in `graphics.js`, and the library controls in `main.js`. No API keys or database are required.
 
 Run `npm run build` to generate the static site in `dist/`. Run `npm run preview` to serve that build locally.

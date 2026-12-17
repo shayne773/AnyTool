@@ -3,30 +3,53 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AnyTool · Project roadmap</title>
-    <style>
-      body { margin: 0; background: #f6f6ee; color: #182d29; font: 1rem/1.5 system-ui, sans-serif; }
-      main { width: min(88%, 44rem); margin: 10vh auto; }
-      h1 { font-size: clamp(3.5rem, 12vw, 7rem); letter-spacing: -.075em; line-height: 1; margin: 0; }
-      h1 span { color: #12735e; }
-      p { font-size: 1.2rem; max-width: 34rem; }
-      h2 { margin-top: 3.5rem; text-transform: uppercase; font-size: .8rem; letter-spacing: .14em; }
-      ul { list-style: none; padding: 0; border-bottom: 1px solid #bdcdc4; }
-      li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: 1rem 0; border-top: 1px solid #bdcdc4; }
-      li span { color: #486259; }
-    </style>
+    <title>AnyTool — Tool Library</title>
+    <link rel="icon" href="/mark.svg">
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/main.js"></script>
   </head>
   <body>
-    <main>
-      <h1>Any<span>Tool</span></h1>
-      <p>Everyday tools for files, images, and links in one place. We're planning the first release.</p>
-      <h2>Proposed tools</h2>
-      <ul>
-        <li><strong>QR code generator</strong><span>Turn a link into a scannable code</span></li>
-        <li><strong>Image converter</strong><span>Switch between JPEG, PNG, and WebP</span></li>
-        <li><strong>Image editor</strong><span>Crop, rotate, flip, and resize</span></li>
-        <li><strong>Data file converter</strong><span>Convert between CSV and JSON</span></li>
-      </ul>
+    <header>
+      <div class="wrap topbar">
+        <a href="./" class="brand"><img src="/mark.svg" alt="" width="40" height="32">AnyTool</a>
+        <div class="controls">
+          <time title="Local time"></time>
+          <button class="key" id="help" data-icon="keyboard" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"></button>
+          <button class="key" id="theme"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="console" aria-labelledby="title">
+        <svg id="wave" viewBox="0 0 640 224" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <i class="screws" aria-hidden="true"></i>
+        <h1 id="title">Tool Library</h1>
+        <div role="search">
+          <span data-icon="search"></span>
+          <input id="search" type="search" placeholder="Search tools or formats..." aria-label="Search tools or formats" autocomplete="off">
+          <kbd>/</kbd>
+          <button id="clear" data-icon="close" aria-label="Clear search" hidden></button>
+        </div>
+      </section>
+      <div class="toolbar">
+        <div id="filters" role="group" aria-label="Filter tools"></div>
+        <div id="views" role="group" aria-label="Library view">
+          <button data-view="grid" data-icon="grid" aria-label="Grid view" title="Grid view"></button>
+          <button data-view="list" data-icon="list" aria-label="List view" title="List view"></button>
+        </div>
+      </div>
+      <div id="results" role="status" class="sr-only"></div>
+      <div id="library"></div>
+      <section id="empty" hidden>
+        <h2></h2>
+        <p></p>
+        <button class="key">Show all tools</button>
+      </section>
+      <footer>AnyTool <span>Library preview</span></footer>
     </main>
+    <dialog aria-labelledby="dialog-title">
+      <button class="close key" data-icon="close" aria-label="Close" autofocus></button>
+      <div id="content"></div>
+    </dialog>
   </body>
 </html>

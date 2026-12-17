@@ -1,0 +1,46 @@
+.image-tools:empty { display: none; }
+.image-tools, .image-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.image-tools .row { align-items: end; }
+.image-info { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.image-info > div { min-width: 0; }
+.image-info strong { display: block; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.image-info button { flex: none; }
+.image-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.image-comparison figure { margin: 0; text-align: center; }
+.image-comparison figcaption { font: 500 12px var(--mono); margin-top: 8px; }
+.image-comparison img, .image-stage {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: repeating-conic-gradient(#8882 0 25%, transparent 0 50%) 0 0 / 18px 18px;
+}
+.image-comparison img { height: clamp(138px, 27vh, 240px); }
+.image-stage { grid-template-columns: minmax(0, 1fr); }
+.image-comparison img:not([src]) { color: transparent; }
+.image-stage { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow: hidden; }
+.image-bounds { position: relative; max-width: 100%; touch-action: none; overflow: hidden; cursor: crosshair; }
+.image-bounds canvas { width: 100%; display: block; }
+.image-crop {
+  position: absolute;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px #0008;
+}
+.image-crop.move { cursor: move; }
+.image-bounds:active .image-crop {
+  background:
+    linear-gradient(to right, transparent 33%, #fff7 33% calc(33% + 1px), transparent calc(33% + 1px) 66%, #fff7 66% calc(66% + 1px), transparent calc(66% + 1px)),
+    linear-gradient(transparent 33%, #fff7 33% calc(33% + 1px), transparent calc(33% + 1px) 66%, #fff7 66% calc(66% + 1px), transparent calc(66% + 1px));
+}
+.image-options summary { font-size: 14px; font-weight: 550; cursor: pointer; }
+.image-coordinates { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; }
+.image-options label.image-lock { display: flex; flex-direction: row; align-items: center; min-height: 42px; }
+.image-options input[type=color] { width: 100%; min-height: 42px; padding: 3px; cursor: pointer; }
+.image-options input[type=range] { min-height: 42px; }
+.image-options output { font-family: var(--mono); }
+@media (max-width: 530px) {
+  .image-coordinates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .image-tools .row > * { flex: 1 1 40%; }
+  .image-comparison figcaption { font-size: 11px; }
+}

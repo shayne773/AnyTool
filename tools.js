@@ -23,8 +23,8 @@ export const tools = [
   {
     id: 'file', name: 'File Converter', category: 'Files',
     summary: 'Convert files between CSV and JSON.',
-    input: 'CSV table or JSON array of objects',
-    output: 'JSON or CSV',
+    input: 'CSV or TSV table, or a JSON array of flat objects',
+    output: 'JSON, CSV or TSV',
     details: 'Preview column names and rows, adjust the delimiter and check how empty fields will appear.',
   },
   {
@@ -37,7 +37,7 @@ export const tools = [
   {
     id: 'text', name: 'Text Counter', category: 'Text',
     summary: 'Count words, characters and lines.',
-    input: 'Plain text',
+    input: 'Plain text or a UTF-8 TXT file',
     output: 'Word, character and line counts',
     details: 'Paste or type text for a live count, with the option to exclude spaces from the character total.',
   },

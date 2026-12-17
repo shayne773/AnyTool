@@ -1,13 +1,20 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
 import { join } from 'node:path'
 import { preview } from 'vite'
 
-const { chromium } = createRequire(import.meta.url)('playwright')
-const journeys = { search, previews, favorites, preferences }
+import { image, editor, compress } from './images.mjs'
+import { qr } from './qr.mjs'
+import { file, json } from './data.mjs'
+import { pdf } from './pdf.mjs'
+import { text, ruler } from './measure.mjs'
+
+const tools = { image, editor, compress, qr, file, json, pdf, text, ruler }
+const journeys = { search, previews, favorites, preferences, ...tools }
+const results = []
 const selected = process.argv.slice(2)
 if (!selected.length) selected.push(...Object.keys(journeys))
 for (const name of selected) assert(Object.hasOwn(journeys, name), 'Unknown journey: ' + name)
@@ -26,30 +33,67 @@ try {
   const executablePath = process.env.CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
   browser = await chromium.launch({ executablePath })
   for (const name of selected) {
-    const context = await browser.newContext()
+    await run(name, false)
+    if (Object.hasOwn(tools, name)) await run(name, true)
+  }
+
+  async function run(name, mobile) {
+    const profile = mobile ? 'mobile-dark' : 'desktop'
+    const prefix = join(evidence, mobile ? name + '-mobile-dark' : name)
+    const context = await browser.newContext({
+      permissions: ['clipboard-read', 'clipboard-write'],
+      ...(mobile && { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }),
+    })
     const page = await context.newPage()
     const button = label => page.getByRole('button', { name: label, exact: true })
     const cards = page.getByRole('article')
-    page.setDefaultTimeout(5000)
+    page.setDefaultTimeout(7000)
+    let downloads = 0
+    async function save(label) {
+      const [download] = await Promise.all([page.waitForEvent('download'), button(label).click()])
+      const name = download.suggestedFilename()
+      const target = prefix + '-' + ++downloads + '-' + name
+      await download.saveAs(target)
+      return { bytes: await readFile(target), name }
+    }
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await context.tracing.start({ screenshots: true, snapshots: true })
     try {
       await page.goto(url)
-      await button('Preview Image Converter').waitFor()
-      await journeys[name]({ page, button, cards })
+      await button('Open Image Converter').waitFor()
+      if (mobile) await button('Use dark mode').click()
+      await journeys[name]({ page, button, cards, save })
+      async function checkLayout() {
+        const bounds = await page.getByRole('dialog').evaluate(el => ({
+          width: el.clientWidth, content: el.scrollWidth, page: document.documentElement.scrollWidth, viewport: innerWidth,
+        }))
+        assert(bounds.content <= bounds.width + 1 && bounds.page <= bounds.viewport, JSON.stringify(bounds))
+      }
+      if (Object.hasOwn(tools, name)) await checkLayout()
+      if (mobile) {
+        const original = page.viewportSize()
+        await page.setViewportSize({ width: 320, height: 640 })
+        await checkLayout()
+        await page.setViewportSize(original)
+      }
       assert.deepEqual(errors, [])
-      console.log('Passed:', name)
+      results.push({ name, profile, downloads, passed: true })
+      console.log('Passed:', name, profile)
+    } catch (error) {
+      results.push({ name, profile, downloads, passed: false, error: error.stack, errors })
+      console.error('Failed:', name, profile, error.message, errors)
+      process.exitCode = 1
     } finally {
-      const file = join(evidence, name)
-      await page.screenshot({ path: file + '.png', fullPage: true })
-      await writeFile(file + '.txt', await page.locator('body').ariaSnapshot())
-      await context.tracing.stop({ path: file + '.zip' })
+      await page.screenshot({ path: prefix + '.png', fullPage: !Object.hasOwn(tools, name) })
+      await writeFile(prefix + '.txt', await page.locator('body').ariaSnapshot())
+      await context.tracing.stop({ path: prefix + '.zip' })
       await context.close()
     }
   }
 } finally {
   try {
+    await writeFile(join(evidence, 'report.json'), JSON.stringify(results, null, 2))
     await browser?.close()
   } finally {
     await server.close()
@@ -62,12 +106,12 @@ async function search({ page, button, cards }) {
   await page.keyboard.press('/')
   assert(await query.evaluate(input => input === document.activeElement))
   await query.fill('png')
-  await button('Preview QR Code Generator').waitFor()
+  await button('Open QR Code Generator').waitFor()
   await button('Images').click()
-  await button('Preview Image Editor').waitFor()
-  assert.equal(await button('Preview QR Code Generator').count(), 0)
+  await button('Open Image Editor').waitFor()
+  assert.equal(await button('Open QR Code Generator').count(), 0)
   await button('Clear search').click()
-  await button('Preview Image Compressor').waitFor()
+  await button('Open Image Compressor').waitFor()
   await query.click()
   await query.fill('no-such-tool-zz')
   await page.getByText('No matching tools').waitFor()
@@ -81,9 +125,9 @@ async function search({ page, button, cards }) {
 
 async function previews({ page, button }) {
   const dialog = page.getByRole('dialog')
-  const preview = button('Preview QR Code Generator')
+  const preview = button('Open QR Code Generator')
   await preview.click()
-  await dialog.getByText('PNG or SVG').waitFor()
+  await button('Download SVG').waitFor()
   await page.keyboard.press('Escape')
   assert(await preview.evaluate(el => el === document.activeElement))
   await button('Keyboard shortcuts').click()
@@ -98,7 +142,7 @@ async function previews({ page, button }) {
 
 async function favorites({ page, button, cards }) {
   const star = button('Favorite Image Converter')
-  const preview = button('Preview Image Converter')
+  const preview = button('Open Image Converter')
   await star.click()
   await page.reload()
   assert.equal(await star.getAttribute('aria-pressed'), 'true')
@@ -106,10 +150,12 @@ async function favorites({ page, button, cards }) {
   assert.equal(await cards.count(), 1)
   await preview.click()
   await button('Remove from favorites').click()
+  await button('Close').click()
   await page.getByText('No favorites yet').waitFor()
   await button('Show all tools').click()
   await preview.click()
   await button('Add to favorites').click()
+  await button('Close').click()
   assert.equal(await star.getAttribute('aria-pressed'), 'true')
   await star.click()
   await page.reload()

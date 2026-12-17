@@ -2,6 +2,7 @@ import '@fontsource-variable/inter/index.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import { artwork, drawWave, icon } from './graphics.js'
 import { tools } from './tools.js'
+import './features/workspace.css'
 
 const $ = selector => document.querySelector(selector)
 const library = $('#library')
@@ -101,7 +102,7 @@ function render() {
 
   library.innerHTML = matches.map(tool => `
     <article>
-      <button class="open" data-id="${tool.id}" aria-label="Preview ${tool.name}" aria-haspopup="dialog">
+      <button class="open" data-id="${tool.id}" aria-label="Open ${tool.name}" aria-haspopup="dialog">
         ${artwork(tool.id)}
         <span class="copy"><strong>${tool.name}</strong><span>${tool.summary}</span></span>
         ${icon('arrow')}
@@ -119,24 +120,66 @@ function toggleFavorite(id) {
   render()
 }
 
-function showTool(tool) {
+const openImage = async (root, id) => (await import('./features/images.js')).images(root, id)
+const workspaces = {
+  image: openImage,
+  editor: openImage,
+  compress: openImage,
+  qr: async root => (await import('./features/qr.js')).qr(root),
+  pdf: async root => (await import('./features/pdf.js')).pdf(root),
+  file: async root => (await import('./features/data.js')).file(root),
+  json: async root => (await import('./features/data.js')).json(root),
+  ruler: async root => (await import('./features/measure.js')).ruler(root),
+  text: async root => (await import('./features/measure.js')).text(root),
+}
+
+async function showTool(tool) {
+  dialog.classList.add('tool-dialog')
   $('#content').innerHTML = `
-    ${artwork(tool.id)}
-    <p class="label">Planned tool · ${tool.category}</p>
-    <h2 id="dialog-title">${tool.name}</h2>
-    <p>${tool.details}</p>
-    <dl>
-      <div><dt>Input</dt><dd>${tool.input}</dd></div>
-      <div><dt>Output</dt><dd>${tool.output}</dd></div>
-    </dl>
-    <button class="action">${icon('star')}${favorites.has(tool.id) ? 'Remove from favorites' : 'Add to favorites'}</button>`
-  $('.action').onclick = () => {
-    dialog.close()
+    <div class="tool-heading">
+      ${artwork(tool.id)}
+      <div><p class="label">${tool.category}</p><h2 id="dialog-title">${tool.name}</h2></div>
+      <button class="key tool-star">${icon('star')}</button>
+    </div>
+    <div class="workspace" aria-busy="true"></div>`
+  const star = $('.tool-star')
+  function updateStar() {
+    const saved = favorites.has(tool.id)
+    star.title = saved ? 'Remove from favorites' : 'Add to favorites'
+    star.setAttribute('aria-label', star.title)
+    star.setAttribute('aria-pressed', saved)
+  }
+  updateStar()
+  star.onclick = () => {
     toggleFavorite(tool.id)
+    updateStar()
+  }
+
+  const root = $('.workspace')
+  // A stray click outside the tool must not discard entered text or files.
+  const markEdited = () => { dialog.dataset.edited = 'true' }
+  root.addEventListener('input', markEdited)
+  root.addEventListener('drop', markEdited)
+  dialog.onclose = () => {
+    if (dialog.open) return
+    delete dialog.dataset.edited
+    dialog.classList.remove('tool-dialog')
+    root.dispatchEvent(new Event('dispose'))
+    $('#content').replaceChildren()
+    dialog.onclose = null
     const trigger = $(`.open[data-id="${tool.id}"]`) || $('#filters [aria-pressed="true"]')
-    trigger.focus()
+    trigger.focus({ preventScroll: true })
   }
   dialog.showModal()
+  dialog.scrollTop = 0
+  try {
+    await workspaces[tool.id](root, tool.id)
+  } catch (error) {
+    console.error(error)
+    root.textContent = 'This tool could not load. Close it and try again, or reload the page.'
+  } finally {
+    root.removeAttribute('aria-busy')
+  }
 }
 
 library.onclick = event => {
@@ -178,7 +221,7 @@ $('#help').onclick = () => {
 }
 $('.close').onclick = () => dialog.close()
 dialog.onclick = event => {
-  if (event.target !== dialog) return
+  if (event.target !== dialog || dialog.dataset.edited) return
   const { left, right, top, bottom } = dialog.getBoundingClientRect()
   if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close()
 }

@@ -1,37 +1,42 @@
 # AnyTool
 
-AnyTool is a planned collection of everyday utilities in one browser window. The goal is to make tasks like shrinking a photo, converting a spreadsheet, or sharing a link as a QR code quick enough to do without opening a separate app.
+AnyTool brings nine utilities into one searchable browser window. Search for a task or format, open a card and work with your files on your device. The app stores favorites, theme and view preferences in your browser. Text and files stay in the open tool. Download or copy your result before closing it.
 
-**Current status** — The library lets you search by task or file type, filter by category, and preview nine proposed tools. The tools themselves are still planned. The library stores favorites, light or dark mode, and the grid or list preference in your browser.
+Press `/` to search, `?` for keyboard shortcuts, or `Esc` to close a tool or clear the search.
 
-Press `/` to search, `?` for keyboard shortcuts, or `Esc` to close a preview or clear the search.
+## Available tools
 
-## Proposed first release
+| Tool | What you can do |
+| --- | --- |
+| Image Converter | Convert PNG, JPEG and WebP images. Pick a background for transparent areas when saving as JPEG. |
+| QR Code Generator | Turn text or a URL into a QR code, choose pixel size and error correction, then download PNG or SVG. |
+| Image Editor | Drag or enter a crop, select an aspect ratio, rotate, flip and resize. Save a copy in the original format. |
+| File Converter | Convert CSV or TSV to JSON and back. Choose the delimiter and preview the first four rows. |
+| PDF Merger | Add unlocked PDFs, check page counts, reorder or remove documents and download one PDF. |
+| Text Counter | Paste text or open a UTF-8 text file. Count words, characters and lines with optional whitespace exclusion. |
+| Image Compressor | Adjust JPEG or WebP quality and compare output size and appearance with the original. |
+| JSON Formatter | Validate JSON, choose indentation or minify, then copy or download the result. |
+| Unit Converter | Convert length, weight, temperature and storage. Swap units or copy the value. |
 
-- [ ] **QR code generator** — Paste a URL or text, preview the code, and download a PNG or SVG.
-- [ ] **Image converter** — Convert between JPEG, PNG, and WebP. Preview file size and choose a background when exporting transparent images to JPEG.
-- [ ] **Image editor** — Crop, rotate, flip, and resize photos while preserving the aspect ratio by default.
-- [ ] **Data file converter** — Convert CSV to JSON and back. Preview column names and rows before saving.
+## File handling
+
+- Image tools export a single frame without the original metadata. Output is limited to 32 megapixels and 16,384 pixels per side. Browser support for WebP encoding varies.
+- CSV input needs unique, nonempty column names. Values remain strings. For JSON to CSV, supply an array of flat objects. Missing values and nulls produce empty cells.
+- PDF merging copies pages. Bookmarks, document metadata and interactive forms may not carry over.
 
 ## More tools to explore
 
 | Category | Ideas |
 | --- | --- |
 | Documents | Convert Markdown to HTML, turn images into a PDF, export PDF pages as images |
-| PDF editing | Merge files, split pages, reorder pages, rotate scans |
+| PDF editing | Split pages, reorder pages, rotate scans |
 | Images | Compress to a target size, remove location metadata, add watermarks, extract a color palette |
 | Files | Batch rename, create and extract ZIP archives, compare file checksums |
 | QR codes | Read a code from an image, create Wi-Fi and contact cards |
 | Text | Compare two texts, count words, change case, remove duplicate lines |
-| Developer tools | Format and validate JSON, encode and decode URLs, convert timestamps |
+| Developer tools | Encode and decode URLs, convert timestamps |
 | Audio and video | Trim clips, extract audio, convert between WAV and MP3 |
-| Measurements | Convert units of length, weight, temperature, and storage |
-
-## Interface goals
-
-Find a tool by task or file type. For example, searching for `PNG` should show tools that can open or export PNG files. Each tool should support keyboard navigation and offer a file picker alongside drag and drop.
-
-Show a preview before export and save results as new files so originals stay intact. Process files on the device whenever possible. If a tool needs an upload, explain what will be sent and ask first.
+| Measurements | Convert time zones, volume and speed |
 
 ## Development
 
@@ -42,6 +47,12 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, usually http://localhost:5173. The catalog lives in `tools.js`, the icons and waveform in `graphics.js`, and the library controls in `main.js`. No API keys or database are required.
+Open the URL printed by Vite, usually http://localhost:5173. The catalog lives in `tools.js`, the icons and waveform in `graphics.js`, and the library controls in `main.js`. Tool implementations in `features/` load when a tool opens. No API keys or database are required.
 
 Run `npm run build` to generate the static site in `dist/`. Run `npm run preview` to serve that build locally.
+
+## Browser verification
+
+Run `npm run verify` to build the site and test the library and all nine tools in Chromium. If Chromium isn't available at `/usr/bin/chromium`, run `npx playwright install chromium` once or set `CHROMIUM_PATH` to your browser executable.
+
+The tool checks use a desktop viewport and an emulated phone in dark mode. They generate local test files, check the downloaded results and save screenshots, traces and a JSON report in `.verification/`. To run a subset, use a command like `npm run verify -- image qr`. See the [verification map](.agents/skills/verify-anytool/features/README.md) for all checks.

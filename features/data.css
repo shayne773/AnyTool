@@ -1,0 +1,38 @@
+.workspace .data-source,
+.workspace .data-result textarea {
+  font: 500 13px/1.5 var(--mono);
+  tab-size: 2;
+}
+
+.data-preview {
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.data-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 500 12px var(--mono);
+  text-align: left;
+}
+
+.data-preview :is(caption, th, td) {
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.data-preview caption {
+  color: var(--muted);
+  font-family: "Inter Variable", sans-serif;
+}
+
+.data-preview th { background: var(--paper); }
+.data-preview :is(th, td) {
+  max-width: 28ch;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--rule);
+}

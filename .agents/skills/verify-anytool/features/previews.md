@@ -1,6 +1,6 @@
 # Previews and shortcuts
 
-Inspect a planned tool or discover keyboard controls.
+Open a tool or discover keyboard controls.
 
 ## Sub-features
 
@@ -16,9 +16,9 @@ Select a card, select Keyboard shortcuts, or press `?` outside search.
 Preconditions: A current build and a fresh browser context.
 
 - **Run.** `node .agents/skills/verify-anytool/verify.mjs previews`
-- **Actions and results.** Open QR Code Generator and look for PNG or SVG. Escape restores focus to the card. Open keyboard help from the button, close it with Close, reopen with `?` and dismiss via the backdrop.
+- **Actions and results.** Open QR Code Generator and look for Download SVG. Escape restores focus to the card. Open keyboard help from the button, close it with Close, reopen with `?` and dismiss via the backdrop.
 - **Evidence.** Inspect `previews.zip` for the interaction sequence and `previews.png` and `previews.txt` for the final state.
 
 ## Gotchas
 
-Keyboard help is hidden on narrow screens. Previews describe future functionality.
+Keyboard help is hidden on narrow screens. The download buttons stay disabled until a code is ready.

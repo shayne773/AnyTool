@@ -103,5 +103,4 @@ export function drawWave(svg) {
   new MutationObserver(sync).observe(document.querySelector('dialog'), { attributes: true, attributeFilter: ['open'] })
   svg.parentElement.addEventListener('pointermove', () => { pulse = Math.max(.6, pulse) })
   document.querySelector('#search').addEventListener('input', () => { pulse = 1 })
-  document.addEventListener('pointerdown', () => { pulse = 1 })
 }

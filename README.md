@@ -6,7 +6,7 @@ AnyTool brings nine utilities into one searchable browser window. Search for a t
 
 - Press `/` to search or `?` for keyboard shortcuts. Use **Full screen** to fill the browser window. Press `Esc` once to leave full screen and again to close the tool.
 - Star a tool for **Favorites** or open **Recent** to find the last six distinct tools you opened. **Clear recent** removes that list and keeps your favorites.
-- The library starts in dark mode. Use the sun or moon to change themes and the colored circle to choose a preset or custom accent. The waveform responds to typing, clicks and pointer movement. Your device’s reduced motion setting turns off the animation and button travel.
+- The library starts in dark mode. Use the sun or moon to change themes and the colored circle to choose a preset or custom accent. The waveform responds to typing in search and moving the pointer over the display. Your device’s reduced motion setting turns off the animation and button travel.
 - The browser saves the theme, accent, layout, favorites and recent tool IDs locally. Recent history contains no filenames, file contents or typed text.
 
 ## Processing several files
